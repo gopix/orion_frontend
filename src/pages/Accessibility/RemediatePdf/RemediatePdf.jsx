@@ -436,84 +436,19 @@
 //   return (
 //     <div className="rp-page">
  
-//       {/* ── Sidebar ──────────────────────────────────────────── */}
-//       <aside className="rp-sidebar">
-//         <div className="rp-logo">
-//           <div className="rp-logo-mark">O</div>
-//           <div className="rp-logo-text">
-//             <span>ORION</span>
-//             <small>Accessibility & Remediation</small>
-//           </div>
-//         </div>
- 
-//         <nav className="rp-nav">
-//           <p className="rp-nav-label">PDF</p>
-//           <div className="rp-nav-item active">
-//             <span className="rp-nav-icon">🛠️</span>
-//             <span>Remediate PDF</span>
-//             <span className="rp-nav-dot"></span>
-//           </div>
-//           <div className="rp-nav-item" onClick={() => navigate("/validate-pdf")}>
-//             <span className="rp-nav-icon">✅</span>
-//             <span>Validate PDF</span>
-//           </div>
-
-//           <p className="rp-nav-label" style={{ marginTop: 14 }}>EPUB</p>
-//           <div className="rp-nav-item" onClick={() => navigate("/remediate-epub")}>
-//             <span className="rp-nav-icon">📘</span>
-//             <span>Remediate EPUB</span>
-//           </div>
-//           <div className="rp-nav-item" onClick={() => navigate("/validate-epub")}>
-//             <span className="rp-nav-icon">📗</span>
-//             <span>Validate EPUB</span>
-//           </div>
-
-//           <p className="rp-nav-label" style={{ marginTop: 14 }}>PPT</p>
-//           <div className="rp-nav-item" onClick={() => alert("This dashboard is coming soon.")}>
-//             <span className="rp-nav-icon">📽️</span>
-//             <span>Remediate PPT</span>
-//           </div>
-//           <div className="rp-nav-item" onClick={() => alert("This dashboard is coming soon.")}>
-//             <span className="rp-nav-icon">📽️</span>
-//             <span>Validate PPT</span>
-//           </div>
-
-//           {userIsAdmin && (
-//             <>
-//               <p className="rp-nav-label" style={{ marginTop: 14 }}>MIS</p>
-//               <div className="rp-nav-item" onClick={() => navigate("/mis-pdf")}>
-//                 <span className="rp-nav-icon">📊</span>
-//                 <span>PDF</span>
-//               </div>
-//               <div className="rp-nav-item" onClick={() => alert("EPUB MIS report is coming soon.")}>
-//                 <span className="rp-nav-icon">📊</span>
-//                 <span>EPUB</span>
-//               </div>
-//             </>
-//           )}
-
-//           {/* <div className="rp-nav-item" onClick={() => navigate("/template")}>
-//             <span className="rp-nav-icon">📋</span>
-//             <span>Template</span>
-//           </div> */}
-//         </nav>
- 
-//         <div className="rp-sidebar-footer">
-//           <div className="rp-user-section">
-//             <p className="rp-user-email">{sessionStorage.getItem("userEmail")}</p>
-//             <button 
-//               className="rp-back-btn"
-//               onClick={() => navigate("/")}
-//               title="Back to Home"
-//             >
-//               ← Back
-//             </button>
-//           </div>
-//         </div>
-//       </aside>
+      
  
 //       {/* ── Main ─────────────────────────────────────────────── */}
 //       <main className="rp-main">
+//         <button
+//           className="rp-back-fab"
+//           onClick={() => navigate("/accessibility")}
+//           title="Back to Accessibility"
+//           aria-label="Back to Accessibility"
+//         >
+//           ←
+//         </button>
+
 //         <div className="rp-container">
  
 //           {!pdfFile ? (
@@ -1448,10 +1383,6 @@
 // }
 
 
-
-
-
-
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { orionRemediatePdf, getRemediationStatus, downloadRemediatedPdf, getRemediationReport, validatePdf, getAccessibilityDashboard } from "../../../services/apiServices";
@@ -1893,37 +1824,49 @@ export default function RemediatePdf() {
  
       {/* ── Main ─────────────────────────────────────────────── */}
       <main className="rp-main">
-        <button
-          className="rp-back-fab"
-          onClick={() => navigate("/accessibility")}
-          title="Back to Accessibility"
-          aria-label="Back to Accessibility"
-        >
-          ←
-        </button>
+        {!pdfFile ? (
+          <div className="rp-topbar">
+            <div className="rp-topbar-left">
+              <button
+                className="rp-topbar-back"
+                onClick={() => navigate("/accessibility")}
+                title="Back to Accessibility"
+                aria-label="Back to Accessibility"
+              >
+                ←
+              </button>
+              <div className="rp-breadcrumb">
+                <span className="rp-bc-root">Accessibility</span>
+                <span className="rp-bc-sep">›</span>
+                <span className="rp-bc-current">Remediate PDF</span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <button
+            className="rp-back-fab"
+            onClick={() => navigate("/accessibility")}
+            title="Back to Accessibility"
+            aria-label="Back to Accessibility"
+          >
+            ←
+          </button>
+        )}
 
-        <div className="rp-container">
+        <div className={pdfFile ? "rp-container" : "rp-content"}>
  
           {!pdfFile ? (
-            <section className="rp-upload-section">
-              <div className="rp-upload-wrapper">
-                <div className="rp-upload-icon">📥</div>
-                <h1 className="rp-upload-title"> Remediatiate PDF</h1>
-                
-                <div
-                  className={`rp-drop-zone ${dragOver ? "rp-drag-over" : ""}`}
-                  onDragOver={() => setDragOver(true)}
-                  onDragLeave={() => setDragOver(false)}
-                  onDrop={handleDrop}
-                  onClick={() => pdfInputRef.current?.click()}
-                >
-                  <div className="rp-drop-content">
-                    <div className="rp-drop-icon">📁</div>
-                    <p className="rp-drop-text">Drop your PDF here</p>
-                    
+            <section className="rp-step-card">
+              <div className="rp-step-badge">
+                <span>1</span>
+              </div>
+              <div className="rp-step-body">
+                <div className="rp-step-head">
+                  <div>
+                    <h2 className="rp-step-title">Upload PDF</h2>
                   </div>
                 </div>
- 
+
                 <input
                   ref={pdfInputRef}
                   type="file"
@@ -1931,16 +1874,40 @@ export default function RemediatePdf() {
                   onChange={handlePdfSelect}
                   style={{ display: "none" }}
                 />
- 
-                {submitError && (
-                  <div className="rp-error-banner">
-                    <span className="rp-error-ico">⚠</span>
-                    <div>
-                      <p className="rp-error-ttl">Upload Failed</p>
-                      <p className="rp-error-msg">{submitError}</p>
+
+                <div className="rp-upload-row">
+                  {/* Drop zone */}
+                  <div
+                    className={`rp-dropzone ${dragOver ? "drag-over" : ""}`}
+                    onClick={() => pdfInputRef.current?.click()}
+                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={handleDrop}
+                  >
+                    <div className="rp-dropzone-content">
+                      <div className="rp-drop-cloud">☁</div>
+                      <p className="rp-drop-title">Drag &amp; drop your PDF here</p>
+                      <p className="rp-drop-hint">or <span className="rp-drop-link">click to browse</span></p>
+                      <p className="rp-drop-note">Only .pdf files · Max 50MB</p>
                     </div>
                   </div>
-                )}
+
+                  {/* Start button */}
+                  <div className="rp-run-actions">
+                    <button className="rp-run-btn" disabled>
+                      <span className="rp-run-rocket">🛠️</span> Start Remediation
+                    </button>
+                    {submitError && (
+                      <div className="rp-error-banner" style={{ marginTop: 0 }}>
+                        <span className="rp-error-ico">⚠</span>
+                        <div>
+                          <p className="rp-error-ttl">Upload Failed</p>
+                          <p className="rp-error-msg">{submitError}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </section>
           ) : (

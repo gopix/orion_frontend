@@ -206,6 +206,241 @@
   font-weight: 600;
 }
 
+/* ─── Landing (Upload) — Topbar ────────────────────────────── */
+.rp-topbar {
+  background: var(--white);
+  border-bottom: 1px solid var(--slate-200);
+  padding: 11px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: var(--shadow-sm);
+}
+
+.rp-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rp-topbar-back {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  border: none;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(59,130,246,0.45);
+  transition: var(--transition);
+}
+
+.rp-topbar-back:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(59,130,246,0.55);
+}
+
+.rp-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.rp-bc-root    { color: var(--slate-400); }
+.rp-bc-sep     { color: var(--slate-300); }
+.rp-bc-current { color: var(--slate-900); font-weight: 600; }
+
+/* ─── Landing (Upload) — Content ───────────────────────────── */
+.rp-content {
+  flex: 1;
+  padding: 24px 28px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ─── Landing (Upload) — Step Card ─────────────────────────── */
+.rp-step-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--slate-200);
+  display: flex;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+  position: relative;
+}
+
+.rp-step-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.rp-step-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.rp-step-badge {
+  width: 56px;
+  min-width: 56px;
+  background: linear-gradient(180deg, #eff6ff, #dbeafe);
+  border-right: 1px solid var(--blue-100);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 24px;
+}
+
+.rp-step-badge span {
+  font-size: 24px;
+  font-weight: 800;
+  color: #93c5fd;
+}
+
+.rp-step-body {
+  flex: 1;
+  padding: 22px 26px 26px;
+  min-width: 0;
+}
+
+.rp-step-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.rp-step-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--slate-900);
+  margin-bottom: 4px;
+}
+
+/* ─── Landing (Upload) — Drop Zone ─────────────────────────── */
+.rp-upload-row {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rp-dropzone {
+  border: 2px dashed var(--blue-200);
+  border-radius: var(--radius);
+  padding: 26px 20px;
+  text-align: center;
+  background: var(--blue-50);
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rp-dropzone:hover,
+.rp-dropzone.drag-over {
+  border-color: var(--blue-400);
+  background: #dbeafe;
+}
+
+.rp-dropzone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.rp-drop-cloud {
+  font-size: 40px;
+  color: var(--blue-400);
+  margin-bottom: 6px;
+}
+
+.rp-drop-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--slate-900);
+}
+
+.rp-drop-hint {
+  font-size: 13px;
+  color: var(--slate-500);
+}
+
+.rp-drop-link {
+  color: var(--blue-500);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rp-drop-note {
+  font-size: 11px;
+  color: var(--slate-400);
+  margin-top: 4px;
+}
+
+/* ─── Landing (Upload) — Run Button ────────────────────────── */
+.rp-run-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rp-run-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, var(--blue-500), var(--blue-600));
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  cursor: pointer;
+  transition: var(--transition);
+  box-shadow: 0 4px 14px rgba(37,99,235,0.3);
+}
+
+.rp-run-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(37,99,235,0.4);
+}
+
+.rp-run-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.rp-run-rocket { font-size: 16px; }
+
+@media (max-width: 560px) {
+  .rp-content { padding: 16px 14px 32px; }
+}
+
 /* ─── Error Banner ─────────────────────────────────────────– */
 .rp-error-banner {
   display: flex;
