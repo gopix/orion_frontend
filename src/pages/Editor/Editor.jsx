@@ -1,7 +1,4 @@
 
-
-
-
 // import { useEffect, useMemo, useRef, useState } from "react";
 // import { useNavigate } from "react-router-dom";
 // import "./Editor.css";
@@ -24,7 +21,6 @@
 //   updateFeatureGroup,
 //   getFeatures,
 //   getGroupFeaturesForTemplate,
-//   upsertTemplateFeatures,
 // } from "../../services/apiServices";
 
 // /* ────────────────────────────────────────────────────────────
@@ -2309,6 +2305,27 @@
 //   );
 // }
 
+// const MAPPING_STORAGE_KEY = "orion_template_feature_mapping";
+
+// const readSavedMappings = () => {
+//   try {
+//     const raw = localStorage.getItem(MAPPING_STORAGE_KEY);
+//     const parsed = raw ? JSON.parse(raw) : {};
+//     return parsed && typeof parsed === "object" ? parsed : {};
+//   } catch {
+//     return {};
+//   }
+// };
+
+// const writeSavedMappings = (data) => {
+//   try {
+//     localStorage.setItem(MAPPING_STORAGE_KEY, JSON.stringify(data));
+//     return true;
+//   } catch {
+//     return false;
+//   }
+// };
+
 // function TemplateFeatureMappingScreen() {
 //   const { featureGroups: masterGroups, loading: groupsLoading, error: groupsError, reload: reloadGroups } = useFeatureGroups();
 //   const [templates, setTemplates] = useState([]);
@@ -2321,10 +2338,6 @@
 //   const [masterSelected, setMasterSelected] = useState([]);
 //   const [groupFeatureData, setGroupFeatureData] = useState({});
 //   const [groupFeaturesReloadKey, setGroupFeaturesReloadKey] = useState(0);
-//   const [mappingLoading, setMappingLoading] = useState(false);
-//   const [mappingError, setMappingError] = useState("");
-//   const [mappingReloadKey, setMappingReloadKey] = useState(0);
-//   const [saving, setSaving] = useState(false);
 //   const [notice, setNotice] = useState("");
 //   const [saveError, setSaveError] = useState("");
 //   const requestedKeysRef = useRef(new Set());
@@ -2359,67 +2372,18 @@
 //   const getGroupKey = (groupCode) => `${selectedTemplateId || "none"}:${groupCode}`;
 
 //   useEffect(() => {
-//     if (!selectedTemplateId || masterGroups.length === 0) return;
-//     let cancelled = false;
-
-//     const loadSavedMapping = async () => {
-//       setMappingLoading(true);
-//       setMappingError("");
-
-//       const results = await Promise.all(
-//         masterGroups.map(async (g) => {
-//           const key = `${selectedTemplateId}:${g.group_code}`;
-//           try {
-//             const res = await getGroupFeaturesForTemplate(g.group_code, selectedTemplateId);
-//             if (res?.response_code === 200 && res.data) {
-//               return { group: g, key, ok: true, data: res.data };
-//             }
-//             return { group: g, key, ok: false };
-//           } catch {
-//             return { group: g, key, ok: false };
-//           }
-//         })
-//       );
-
-//       if (cancelled) return;
-
-//       const loaded = {};
-//       const savedGroups = [];
-//       let failed = false;
-
-//       results.forEach((r) => {
-//         if (!r.ok) {
-//           failed = true;
-//           return;
-//         }
-//         requestedKeysRef.current.add(r.key);
-//         loaded[r.key] = { loading: false, error: "", features: r.data.features || [] };
-//         if (r.data.template_mapped) savedGroups.push(r.group);
-//       });
-
-//       setGroupFeatureData((prev) => ({ ...prev, ...loaded }));
-//       setMappedGroups(savedGroups);
-//       setMappedSelected([]);
-//       setMasterSelected([]);
-//       if (failed) setMappingError("Failed to load the saved mapping for some feature groups.");
-//       setMappingLoading(false);
-//     };
-
-//     loadSavedMapping();
-//     return () => {
-//       cancelled = true;
-//     };
-//   }, [selectedTemplateId, masterGroups, mappingReloadKey]);
-
-//   useEffect(() => {
 //     const loadGroupFeatures = async (key, groupCode) => {
 //       setGroupFeatureData((prev) => ({ ...prev, [key]: { loading: true, error: "", features: [] } }));
 //       try {
 //         const res = await getGroupFeaturesForTemplate(groupCode, selectedTemplateId);
 //         if (res?.response_code === 200 && res.data) {
+//           const savedStatuses = readSavedMappings()[selectedTemplateId]?.features?.[groupCode] || {};
+//           const features = (res.data.features || []).map((f) =>
+//             savedStatuses[f.feature_id] !== undefined ? { ...f, status: savedStatuses[f.feature_id] } : f
+//           );
 //           setGroupFeatureData((prev) => ({
 //             ...prev,
-//             [key]: { loading: false, error: "", features: res.data.features || [] },
+//             [key]: { loading: false, error: "", features },
 //           }));
 //         } else {
 //           setGroupFeatureData((prev) => ({
@@ -2436,27 +2400,47 @@
 //     };
 
 //     mappedGroups.forEach((g) => {
+//       if (!mappedSelected.includes(g.feature_group_id)) return;
 //       const key = `${selectedTemplateId || "none"}:${g.group_code}`;
 //       if (requestedKeysRef.current.has(key)) return;
 //       requestedKeysRef.current.add(key);
 //       loadGroupFeatures(key, g.group_code);
 //     });
-//   }, [mappedGroups, selectedTemplateId, groupFeaturesReloadKey]);
+//   }, [mappedGroups, mappedSelected, selectedTemplateId, groupFeaturesReloadKey]);
 
-//   const clearMessages = () => {
+//   const handleTemplateChange = (value) => {
+//     requestedKeysRef.current = new Set();
+//     setGroupFeatureData({});
+//     setMasterSelected([]);
 //     setNotice("");
 //     setSaveError("");
+//     setSelectedTemplateId(value);
+//     const saved = value ? readSavedMappings()[value] : null;
+//     setMappedGroups(saved?.groups || []);
+//     setMappedSelected(saved?.selectedIds || []);
 //   };
 
-//   const handleTemplateChange = (e) => {
-//     const value = e.target.value;
-//     setSelectedTemplateId(value);
-//     setMappedGroups([]);
-//     setMappedSelected([]);
-//     setMasterSelected([]);
-//     setMappingError("");
-//     if (!value) setMappingLoading(false);
-//     clearMessages();
+//   const handleSaveMapping = () => {
+//     if (!selectedTemplateId) return;
+//     const all = readSavedMappings();
+//     const previous = all[selectedTemplateId]?.features || {};
+//     const features = {};
+//     mappedGroups.forEach((g) => {
+//       const entry = groupFeatureData[getGroupKey(g.group_code)];
+//       if (entry && !entry.loading && !entry.error) {
+//         features[g.group_code] = Object.fromEntries(entry.features.map((f) => [f.feature_id, f.status]));
+//       } else if (previous[g.group_code]) {
+//         features[g.group_code] = previous[g.group_code];
+//       }
+//     });
+//     all[selectedTemplateId] = { groups: mappedGroups, selectedIds: mappedSelected, features };
+//     if (writeSavedMappings(all)) {
+//       setSaveError("");
+//       setNotice("Template feature mapping saved successfully.");
+//     } else {
+//       setNotice("");
+//       setSaveError("Unable to save the mapping in this browser.");
+//     }
 //   };
 
 //   const retryGroupFeatures = (groupCode) => {
@@ -2465,7 +2449,6 @@
 //   };
 
 //   const toggleFeatureStatus = (groupCode, featureId) => {
-//     clearMessages();
 //     const key = getGroupKey(groupCode);
 //     setGroupFeatureData((prev) => {
 //       const entry = prev[key];
@@ -2485,7 +2468,7 @@
 //   const selectedGroups = mappedGroups.filter((g) => mappedSelected.includes(g.feature_group_id));
 
 //   const mappedIds = new Set(mappedGroups.map((g) => g.feature_group_id));
-//   const availableGroups = mappingLoading ? [] : masterGroups.filter((g) => !mappedIds.has(g.feature_group_id));
+//   const availableGroups = masterGroups.filter((g) => !mappedIds.has(g.feature_group_id));
 
 //   const toggleSelection = (id, setSelected) => {
 //     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -2501,73 +2484,26 @@
 //   const moveSelectedToMapped = () => {
 //     const moving = availableGroups.filter((g) => masterSelected.includes(g.feature_group_id));
 //     if (moving.length === 0) return;
-//     clearMessages();
 //     setMappedGroups((prev) => [...prev, ...moving]);
 //     setMasterSelected([]);
 //   };
 
 //   const moveAllToMapped = () => {
 //     if (availableGroups.length === 0) return;
-//     clearMessages();
 //     setMappedGroups((prev) => [...prev, ...availableGroups]);
 //     setMasterSelected([]);
 //   };
 
 //   const moveSelectedToMaster = () => {
 //     if (mappedSelected.length === 0) return;
-//     clearMessages();
 //     setMappedGroups((prev) => prev.filter((g) => !mappedSelected.includes(g.feature_group_id)));
 //     setMappedSelected([]);
 //   };
 
 //   const moveAllToMaster = () => {
 //     if (mappedGroups.length === 0) return;
-//     clearMessages();
 //     setMappedGroups([]);
 //     setMappedSelected([]);
-//   };
-
-//   const handleSave = async () => {
-//     clearMessages();
-
-//     if (!selectedTemplateId) {
-//       setSaveError("Please select a template.");
-//       return;
-//     }
-
-//     const features = [];
-//     for (const g of mappedGroups) {
-//       const entry = groupFeatureData[getGroupKey(g.group_code)];
-//       if (!entry || entry.loading || entry.error) {
-//         setSaveError(`Features of "${g.group_name}" are not loaded yet. Please wait or retry.`);
-//         return;
-//       }
-//       entry.features.forEach((f) => {
-//         features.push({ feature_id: f.feature_id, status: f.status === 1 ? 1 : 0 });
-//       });
-//     }
-
-//     if (features.length === 0) {
-//       setSaveError("Add at least one feature group with features before saving.");
-//       return;
-//     }
-
-//     setSaving(true);
-//     try {
-//       const res = await upsertTemplateFeatures({
-//         template_id: Number(selectedTemplateId),
-//         features,
-//       });
-//       if (res?.response_code === 200 || res?.response_code === 201) {
-//         setNotice("Template feature mapping saved successfully.");
-//       } else {
-//         setSaveError(extractError(res, "Failed to save template feature mapping."));
-//       }
-//     } catch {
-//       setSaveError("Unable to reach the server. Please try again.");
-//     } finally {
-//       setSaving(false);
-//     }
 //   };
 
 //   const renderGroupItems = (groups, selected, setSelected, emptyText) => {
@@ -2594,13 +2530,9 @@
 
 //   return (
 //     <div className="pt-card">
-//       <SubTabs
-//         tabs={[{ key: "list", label: "Template Feature Mapping" }]}
-//         active="list"
-//         onChange={() => {}}
-//       />
-
 //       <div className="pt-panel">
+//         {notice && <div className="pt-alert pt-alert-success">{notice}</div>}
+//         {saveError && <div className="pt-alert pt-alert-error">{saveError}</div>}
 //         {templatesError && (
 //           <div className="pt-alert pt-alert-error">
 //             <span>{templatesError}</span>
@@ -2617,14 +2549,6 @@
 //             </button>
 //           </div>
 //         )}
-//         {mappingError && (
-//           <div className="pt-alert pt-alert-error">
-//             <span>{mappingError}</span>
-//             <button type="button" className="pt-alert-action" onClick={() => setMappingReloadKey((k) => k + 1)}>
-//               Retry
-//             </button>
-//           </div>
-//         )}
 
 //         <div className="pt-form-card">
 //           <div className="pt-form-body">
@@ -2633,7 +2557,7 @@
 //               <select
 //                 value={selectedTemplateId}
 //                 disabled={templatesLoading}
-//                 onChange={handleTemplateChange}
+//                 onChange={(e) => handleTemplateChange(e.target.value)}
 //               >
 //                 <option value="">{templatesLoading ? "Loading templates…" : "Select Template"}</option>
 //                 {templates.map((t) => {
@@ -2651,12 +2575,7 @@
 //               <div className="pt-field">
 //                 <label>Feature Group</label>
 //                 <ul className="pt-map-list" role="listbox" aria-multiselectable="true" aria-label="Feature Group">
-//                   {renderGroupItems(
-//                     mappedGroups,
-//                     mappedSelected,
-//                     setMappedSelected,
-//                     mappingLoading ? "Loading saved mapping…" : "No feature groups added."
-//                   )}
+//                   {renderGroupItems(mappedGroups, mappedSelected, setMappedSelected, "No feature groups added.")}
 //                 </ul>
 //               </div>
 
@@ -2706,12 +2625,24 @@
 //               <div className="pt-field">
 //                 <label>Master Feature Group</label>
 //                 <ul className="pt-map-list" role="listbox" aria-multiselectable="true" aria-label="Master Feature Group">
-//                   {(groupsLoading || mappingLoading) && availableGroups.length === 0
-//                     ? <li className="pt-map-empty">{groupsLoading ? "Loading feature groups…" : "Loading saved mapping…"}</li>
+//                   {groupsLoading && availableGroups.length === 0
+//                     ? <li className="pt-map-empty">Loading feature groups…</li>
 //                     : renderGroupItems(availableGroups, masterSelected, setMasterSelected, "No feature groups available.")}
 //                 </ul>
 //               </div>
 //             </div>
+//           </div>
+
+//           <div className="pt-form-footer">
+//             <button
+//               type="button"
+//               className="pt-btn pt-btn-primary"
+//               disabled={!selectedTemplateId}
+//               title={!selectedTemplateId ? "Select a template first" : "Save"}
+//               onClick={handleSaveMapping}
+//             >
+//               Save
+//             </button>
 //           </div>
 //         </div>
 
@@ -2810,22 +2741,6 @@
 //             </div>
 //           );
 //         })}
-
-//         {notice && <div className="pt-alert pt-alert-success">{notice}</div>}
-//         {saveError && <div className="pt-alert pt-alert-error"><span>{saveError}</span></div>}
-
-//         <div className="pt-form-card">
-//           <div className="pt-form-footer">
-//             <button
-//               type="button"
-//               className="pt-btn pt-btn-primary"
-//               disabled={!selectedTemplateId || saving || mappingLoading}
-//               onClick={handleSave}
-//             >
-//               {saving ? "Saving…" : "Save"}
-//             </button>
-//           </div>
-//         </div>
 //       </div>
 //     </div>
 //   );
@@ -3194,7 +3109,7 @@
 //       </aside>
 
 //       {/* ── Main ─────────────────────────────────────────────── */}
-//       <main className="editor-main">
+//       <main className={`editor-main${activeTab === "templatefeaturemapping" ? " pt-map-page" : ""}`}>
 //         <div className="editor-container">
 //           <div className="publish-header">
 //             <h1 className="publish-title">{currentPage.title}</h1>
@@ -3231,6 +3146,10 @@
 //     </div>
 //   );
 // }
+
+
+
+
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -5988,9 +5907,17 @@ function FeaturesScreen({ setFeatures }) {
 /* ════════════════════════════════════════════════════════════
    COPY EDITOR SECTION
    ════════════════════════════════════════════════════════════ */
-function CopyEditorSection({ files, setFiles, projects, templates }) {
+function CopyEditorSection({ files, setFiles, projects, templates, setProjects, setTemplates }) {
   const [selectedProject, setSelectedProject] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState("");
+  const [projectOptions, setProjectOptions] = useState([]);
+  const [templateOptions, setTemplateOptions] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [projectsError, setProjectsError] = useState("");
+  const [templatesError, setTemplatesError] = useState("");
+  const [projectsReloadKey, setProjectsReloadKey] = useState(0);
+  const [templatesReloadKey, setTemplatesReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -6000,10 +5927,112 @@ function CopyEditorSection({ files, setFiles, projects, templates }) {
   const projectName = (id) => projects.find((p) => p.id === Number(id))?.name || "—";
   const templateName = (id) => templates.find((t) => t.id === Number(id))?.name || "—";
 
-  const availableTemplates = useMemo(
-    () => templates.filter((t) => String(t.projectId) === String(selectedProject)),
-    [templates, selectedProject]
-  );
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadProjects = async () => {
+      setProjectsLoading(true);
+      setProjectsError("");
+      try {
+        const res = await getProjects(0, 500);
+        if (cancelled) return;
+        if (res?.response_code === 200 && res.data) {
+          const items = res.data.items || [];
+          setProjectOptions(items);
+
+          // Keep the shared project list in sync so file rows can show project names.
+          setProjects((prev) => {
+            const next = [...prev];
+            items.forEach((p) => {
+              const mapped = {
+                id: p.project_id,
+                name: p.project_name,
+                customerId: p.customer_id,
+                projectManager: p.project_manager || "",
+                description: p.project_description || "",
+                createdAt: formatDateTime(p.created_at),
+                createdBy: p.created_by,
+              };
+              const idx = next.findIndex((x) => x.id === mapped.id);
+              if (idx === -1) next.push(mapped);
+              else next[idx] = { ...next[idx], ...mapped };
+            });
+            return next;
+          });
+        } else {
+          setProjectsError(extractError(res, "Failed to load projects."));
+        }
+      } catch {
+        if (!cancelled) setProjectsError("Unable to reach the server. Please try again.");
+      } finally {
+        if (!cancelled) setProjectsLoading(false);
+      }
+    };
+
+    loadProjects();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectsReloadKey]);
+
+  useEffect(() => {
+    if (!selectedProject) {
+      setTemplateOptions([]);
+      setTemplatesError("");
+      setTemplatesLoading(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const loadTemplates = async () => {
+      setTemplatesLoading(true);
+      setTemplatesError("");
+      try {
+        const res = await getTemplates(0, 500, "", selectedProject);
+        if (cancelled) return;
+        if (res?.response_code === 200 && res.data) {
+          const items = res.data.items || [];
+          setTemplateOptions(items);
+
+          // Keep the shared template list in sync so file rows can show template names.
+          setTemplates((prev) => {
+            const next = [...prev];
+            items.forEach((t) => {
+              const mapped = {
+                id: t.template_id ?? t.id,
+                name: t.template_name,
+                projectId: t.project_id,
+                status: statusLabel(t.template_status),
+                description: t.template_description || "",
+              };
+              const idx = next.findIndex((x) => x.id === mapped.id);
+              if (idx === -1) next.push(mapped);
+              else next[idx] = { ...next[idx], ...mapped };
+            });
+            return next;
+          });
+        } else {
+          setTemplateOptions([]);
+          setTemplatesError(extractError(res, "Failed to load templates."));
+        }
+      } catch {
+        if (!cancelled) {
+          setTemplateOptions([]);
+          setTemplatesError("Unable to reach the server. Please try again.");
+        }
+      } finally {
+        if (!cancelled) setTemplatesLoading(false);
+      }
+    };
+
+    loadTemplates();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProject, templatesReloadKey]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -6015,6 +6044,8 @@ function CopyEditorSection({ files, setFiles, projects, templates }) {
   }, [files, search, statusFilter]);
 
   const { pageRows, total, totalPages, safePage, start, end } = paginateData(filtered, page, rowsPerPage);
+
+  const canUpload = !!selectedProject && !!selectedTemplate;
 
   const handleUpload = (e) => {
     const file = e.target.files?.[0];
@@ -6038,31 +6069,60 @@ function CopyEditorSection({ files, setFiles, projects, templates }) {
   return (
     <div className="pt-card">
       <div className="pt-panel">
+        {projectsError && (
+          <div className="pt-alert pt-alert-error">
+            <span>{projectsError}</span>
+            <button type="button" className="pt-alert-action" onClick={() => setProjectsReloadKey((k) => k + 1)}>
+              Retry
+            </button>
+          </div>
+        )}
+        {templatesError && (
+          <div className="pt-alert pt-alert-error">
+            <span>{templatesError}</span>
+            <button type="button" className="pt-alert-action" onClick={() => setTemplatesReloadKey((k) => k + 1)}>
+              Retry
+            </button>
+          </div>
+        )}
+
         <div className="pt-copyedit-toolbar">
           <div className="pt-field pt-inline-field">
             <label>Project</label>
-            <select value={selectedProject} onChange={(e) => { setSelectedProject(e.target.value); setSelectedTemplate(""); }}>
-              <option value="">Select Project</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
+            <select
+              value={selectedProject}
+              disabled={projectsLoading}
+              onChange={(e) => {
+                setSelectedProject(e.target.value);
+                setSelectedTemplate("");
+              }}
+            >
+              <option value="">{projectsLoading ? "Loading projects…" : "Select Project"}</option>
+              {projectOptions.map((p) => (
+                <option key={p.project_id} value={p.project_id}>{p.project_name}</option>
               ))}
             </select>
           </div>
           <div className="pt-field pt-inline-field">
             <label>Template</label>
-            <select value={selectedTemplate} onChange={(e) => setSelectedTemplate(e.target.value)}>
-              <option value="">Select Template</option>
-              {availableTemplates.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
+            <select
+              value={selectedTemplate}
+              disabled={!selectedProject || templatesLoading}
+              onChange={(e) => setSelectedTemplate(e.target.value)}
+            >
+              <option value="">{templatesLoading ? "Loading templates…" : "Select Template"}</option>
+              {templateOptions.map((t) => {
+                const id = t.template_id ?? t.id;
+                return <option key={id} value={id}>{t.template_name}</option>;
+              })}
             </select>
           </div>
           <input ref={fileInputRef} type="file" hidden onChange={handleUpload} />
           <button
             type="button"
             className="pt-btn pt-btn-primary"
-            disabled={!selectedProject || !selectedTemplate}
-            title={!selectedProject || !selectedTemplate ? "Select a project and template first" : "Upload File"}
+            disabled={!canUpload}
+            title={canUpload ? "Browse a file from your computer" : "Select a project and template first"}
             onClick={() => fileInputRef.current?.click()}
           >
             Upload File
@@ -6371,7 +6431,14 @@ export default function Editor() {
             {activeTab === "users" && <UsersSection users={users} setUsers={setUsers} />}
 
             {activeTab === "copyedit" && (
-              <CopyEditorSection files={files} setFiles={setFiles} projects={projects} templates={templates} />
+              <CopyEditorSection
+                files={files}
+                setFiles={setFiles}
+                projects={projects}
+                templates={templates}
+                setProjects={setProjects}
+                setTemplates={setTemplates}
+              />
             )}
           </div>
         </div>
