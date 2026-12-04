@@ -1,4 +1,7 @@
 
+
+
+
 // import { useEffect, useMemo, useRef, useState } from "react";
 // import { useNavigate } from "react-router-dom";
 // import "./Editor.css";
@@ -2755,9 +2758,17 @@
 // /* ════════════════════════════════════════════════════════════
 //    COPY EDITOR SECTION
 //    ════════════════════════════════════════════════════════════ */
-// function CopyEditorSection({ files, setFiles, projects, templates }) {
+// function CopyEditorSection({ files, setFiles, projects, templates, setProjects, setTemplates }) {
 //   const [selectedProject, setSelectedProject] = useState("");
 //   const [selectedTemplate, setSelectedTemplate] = useState("");
+//   const [projectOptions, setProjectOptions] = useState([]);
+//   const [templateOptions, setTemplateOptions] = useState([]);
+//   const [projectsLoading, setProjectsLoading] = useState(false);
+//   const [templatesLoading, setTemplatesLoading] = useState(false);
+//   const [projectsError, setProjectsError] = useState("");
+//   const [templatesError, setTemplatesError] = useState("");
+//   const [projectsReloadKey, setProjectsReloadKey] = useState(0);
+//   const [templatesReloadKey, setTemplatesReloadKey] = useState(0);
 //   const [search, setSearch] = useState("");
 //   const [statusFilter, setStatusFilter] = useState("");
 //   const [page, setPage] = useState(1);
@@ -2767,10 +2778,112 @@
 //   const projectName = (id) => projects.find((p) => p.id === Number(id))?.name || "—";
 //   const templateName = (id) => templates.find((t) => t.id === Number(id))?.name || "—";
 
-//   const availableTemplates = useMemo(
-//     () => templates.filter((t) => String(t.projectId) === String(selectedProject)),
-//     [templates, selectedProject]
-//   );
+//   useEffect(() => {
+//     let cancelled = false;
+
+//     const loadProjects = async () => {
+//       setProjectsLoading(true);
+//       setProjectsError("");
+//       try {
+//         const res = await getProjects(0, 500);
+//         if (cancelled) return;
+//         if (res?.response_code === 200 && res.data) {
+//           const items = res.data.items || [];
+//           setProjectOptions(items);
+
+//           // Keep the shared project list in sync so file rows can show project names.
+//           setProjects((prev) => {
+//             const next = [...prev];
+//             items.forEach((p) => {
+//               const mapped = {
+//                 id: p.project_id,
+//                 name: p.project_name,
+//                 customerId: p.customer_id,
+//                 projectManager: p.project_manager || "",
+//                 description: p.project_description || "",
+//                 createdAt: formatDateTime(p.created_at),
+//                 createdBy: p.created_by,
+//               };
+//               const idx = next.findIndex((x) => x.id === mapped.id);
+//               if (idx === -1) next.push(mapped);
+//               else next[idx] = { ...next[idx], ...mapped };
+//             });
+//             return next;
+//           });
+//         } else {
+//           setProjectsError(extractError(res, "Failed to load projects."));
+//         }
+//       } catch {
+//         if (!cancelled) setProjectsError("Unable to reach the server. Please try again.");
+//       } finally {
+//         if (!cancelled) setProjectsLoading(false);
+//       }
+//     };
+
+//     loadProjects();
+//     return () => {
+//       cancelled = true;
+//     };
+//     // eslint-disable-next-line react-hooks/exhaustive-deps
+//   }, [projectsReloadKey]);
+
+//   useEffect(() => {
+//     if (!selectedProject) {
+//       setTemplateOptions([]);
+//       setTemplatesError("");
+//       setTemplatesLoading(false);
+//       return undefined;
+//     }
+
+//     let cancelled = false;
+
+//     const loadTemplates = async () => {
+//       setTemplatesLoading(true);
+//       setTemplatesError("");
+//       try {
+//         const res = await getTemplates(0, 500, "", selectedProject);
+//         if (cancelled) return;
+//         if (res?.response_code === 200 && res.data) {
+//           const items = res.data.items || [];
+//           setTemplateOptions(items);
+
+//           // Keep the shared template list in sync so file rows can show template names.
+//           setTemplates((prev) => {
+//             const next = [...prev];
+//             items.forEach((t) => {
+//               const mapped = {
+//                 id: t.template_id ?? t.id,
+//                 name: t.template_name,
+//                 projectId: t.project_id,
+//                 status: statusLabel(t.template_status),
+//                 description: t.template_description || "",
+//               };
+//               const idx = next.findIndex((x) => x.id === mapped.id);
+//               if (idx === -1) next.push(mapped);
+//               else next[idx] = { ...next[idx], ...mapped };
+//             });
+//             return next;
+//           });
+//         } else {
+//           setTemplateOptions([]);
+//           setTemplatesError(extractError(res, "Failed to load templates."));
+//         }
+//       } catch {
+//         if (!cancelled) {
+//           setTemplateOptions([]);
+//           setTemplatesError("Unable to reach the server. Please try again.");
+//         }
+//       } finally {
+//         if (!cancelled) setTemplatesLoading(false);
+//       }
+//     };
+
+//     loadTemplates();
+//     return () => {
+//       cancelled = true;
+//     };
+//     // eslint-disable-next-line react-hooks/exhaustive-deps
+//   }, [selectedProject, templatesReloadKey]);
 
 //   const filtered = useMemo(() => {
 //     const term = search.trim().toLowerCase();
@@ -2782,6 +2895,8 @@
 //   }, [files, search, statusFilter]);
 
 //   const { pageRows, total, totalPages, safePage, start, end } = paginateData(filtered, page, rowsPerPage);
+
+//   const canUpload = !!selectedProject && !!selectedTemplate;
 
 //   const handleUpload = (e) => {
 //     const file = e.target.files?.[0];
@@ -2805,31 +2920,60 @@
 //   return (
 //     <div className="pt-card">
 //       <div className="pt-panel">
+//         {projectsError && (
+//           <div className="pt-alert pt-alert-error">
+//             <span>{projectsError}</span>
+//             <button type="button" className="pt-alert-action" onClick={() => setProjectsReloadKey((k) => k + 1)}>
+//               Retry
+//             </button>
+//           </div>
+//         )}
+//         {templatesError && (
+//           <div className="pt-alert pt-alert-error">
+//             <span>{templatesError}</span>
+//             <button type="button" className="pt-alert-action" onClick={() => setTemplatesReloadKey((k) => k + 1)}>
+//               Retry
+//             </button>
+//           </div>
+//         )}
+
 //         <div className="pt-copyedit-toolbar">
 //           <div className="pt-field pt-inline-field">
 //             <label>Project</label>
-//             <select value={selectedProject} onChange={(e) => { setSelectedProject(e.target.value); setSelectedTemplate(""); }}>
-//               <option value="">Select Project</option>
-//               {projects.map((p) => (
-//                 <option key={p.id} value={p.id}>{p.name}</option>
+//             <select
+//               value={selectedProject}
+//               disabled={projectsLoading}
+//               onChange={(e) => {
+//                 setSelectedProject(e.target.value);
+//                 setSelectedTemplate("");
+//               }}
+//             >
+//               <option value="">{projectsLoading ? "Loading projects…" : "Select Project"}</option>
+//               {projectOptions.map((p) => (
+//                 <option key={p.project_id} value={p.project_id}>{p.project_name}</option>
 //               ))}
 //             </select>
 //           </div>
 //           <div className="pt-field pt-inline-field">
 //             <label>Template</label>
-//             <select value={selectedTemplate} onChange={(e) => setSelectedTemplate(e.target.value)}>
-//               <option value="">Select Template</option>
-//               {availableTemplates.map((t) => (
-//                 <option key={t.id} value={t.id}>{t.name}</option>
-//               ))}
+//             <select
+//               value={selectedTemplate}
+//               disabled={!selectedProject || templatesLoading}
+//               onChange={(e) => setSelectedTemplate(e.target.value)}
+//             >
+//               <option value="">{templatesLoading ? "Loading templates…" : "Select Template"}</option>
+//               {templateOptions.map((t) => {
+//                 const id = t.template_id ?? t.id;
+//                 return <option key={id} value={id}>{t.template_name}</option>;
+//               })}
 //             </select>
 //           </div>
 //           <input ref={fileInputRef} type="file" hidden onChange={handleUpload} />
 //           <button
 //             type="button"
 //             className="pt-btn pt-btn-primary"
-//             disabled={!selectedProject || !selectedTemplate}
-//             title={!selectedProject || !selectedTemplate ? "Select a project and template first" : "Upload File"}
+//             disabled={!canUpload}
+//             title={canUpload ? "Browse a file from your computer" : "Select a project and template first"}
 //             onClick={() => fileInputRef.current?.click()}
 //           >
 //             Upload File
@@ -3138,7 +3282,14 @@
 //             {activeTab === "users" && <UsersSection users={users} setUsers={setUsers} />}
 
 //             {activeTab === "copyedit" && (
-//               <CopyEditorSection files={files} setFiles={setFiles} projects={projects} templates={templates} />
+//               <CopyEditorSection
+//                 files={files}
+//                 setFiles={setFiles}
+//                 projects={projects}
+//                 templates={templates}
+//                 setProjects={setProjects}
+//                 setTemplates={setTemplates}
+//               />
 //             )}
 //           </div>
 //         </div>
@@ -3146,8 +3297,6 @@
 //     </div>
 //   );
 // }
-
-
 
 
 
@@ -3173,6 +3322,7 @@ import {
   updateFeatureGroup,
   getFeatures,
   getGroupFeaturesForTemplate,
+  uploadCopyEdit,
 } from "../../services/apiServices";
 
 /* ────────────────────────────────────────────────────────────
@@ -5922,6 +6072,9 @@ function CopyEditorSection({ files, setFiles, projects, templates, setProjects, 
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadNotice, setUploadNotice] = useState("");
   const fileInputRef = useRef(null);
 
   const projectName = (id) => projects.find((p) => p.id === Number(id))?.name || "—";
@@ -6045,23 +6198,51 @@ function CopyEditorSection({ files, setFiles, projects, templates, setProjects, 
 
   const { pageRows, total, totalPages, safePage, start, end } = paginateData(filtered, page, rowsPerPage);
 
-  const canUpload = !!selectedProject && !!selectedTemplate;
+  const canUpload = !!selectedProject && !!selectedTemplate && !uploading;
 
-  const handleUpload = (e) => {
+  useEffect(() => {
+    if (!uploadNotice) return undefined;
+    const timer = setTimeout(() => setUploadNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [uploadNotice]);
+
+  const handleUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const newFile = {
-      id: nextId(),
-      fileName: file.name,
-      projectId: selectedProject ? Number(selectedProject) : null,
-      templateId: selectedTemplate ? Number(selectedTemplate) : null,
-      date: todayStr(),
-      uploadedBy: currentUser(),
-      status: "Pending",
-      copyEditor: "Unassigned",
-    };
-    setFiles((prev) => [newFile, ...prev]);
     e.target.value = "";
+    if (!file) return;
+
+    setUploadError("");
+    setUploadNotice("");
+
+    if (!file.name.toLowerCase().endsWith(".docx")) {
+      setUploadError("Only DOCX files are allowed.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const res = await uploadCopyEdit(selectedProject, selectedTemplate, file);
+      if (res?.response_code === 201 || res?.response_code === 200) {
+        const newFile = {
+          id: res.data?.job_id ?? nextId(),
+          fileName: file.name,
+          projectId: Number(selectedProject),
+          templateId: Number(selectedTemplate),
+          date: todayStr(),
+          uploadedBy: currentUser(),
+          status: res.data?.status || "In Progress",
+          copyEditor: "Unassigned",
+        };
+        setFiles((prev) => [newFile, ...prev]);
+        setUploadNotice(`"${file.name}" uploaded successfully. Job ID: ${res.data?.job_id ?? "—"}`);
+      } else {
+        setUploadError(extractError(res, "Failed to upload file."));
+      }
+    } catch {
+      setUploadError("Unable to reach the server. Please try again.");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleDelete = (id) => setFiles((prev) => prev.filter((f) => f.id !== id));
@@ -6085,6 +6266,8 @@ function CopyEditorSection({ files, setFiles, projects, templates, setProjects, 
             </button>
           </div>
         )}
+        {uploadNotice && <div className="pt-alert pt-alert-success">{uploadNotice}</div>}
+        {uploadError && <div className="pt-alert pt-alert-error">{uploadError}</div>}
 
         <div className="pt-copyedit-toolbar">
           <div className="pt-field pt-inline-field">
@@ -6117,15 +6300,15 @@ function CopyEditorSection({ files, setFiles, projects, templates, setProjects, 
               })}
             </select>
           </div>
-          <input ref={fileInputRef} type="file" hidden onChange={handleUpload} />
+          <input ref={fileInputRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={handleUpload} />
           <button
             type="button"
             className="pt-btn pt-btn-primary"
             disabled={!canUpload}
-            title={canUpload ? "Browse a file from your computer" : "Select a project and template first"}
+            title={canUpload ? "Browse a DOCX file from your computer" : "Select a project and template first"}
             onClick={() => fileInputRef.current?.click()}
           >
-            Upload File
+            {uploading ? "Uploading…" : "Upload File"}
           </button>
         </div>
 

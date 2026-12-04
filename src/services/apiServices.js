@@ -1,7 +1,4 @@
 
-
-
-
 // const BASE_URL = import.meta.env.VITE_API_URL;
 
 // // ── Auth ─────────────────────────────────────────────────────
@@ -199,6 +196,18 @@
 // export const downloadRemediatedWord = async (jobId) => {
 //   const response = await fetch(`${BASE_URL}/word-accessibility/download-remediated-word/${jobId}`, {
 //     method: "GET",
+//   });
+//   return response;
+// };
+
+// // ── Word Accessibility Dashboard ────────────────────────────────
+// // GET /api/v1/word-accessibility/dashboard/word/{job_id}
+// // Path param: job_id (string, required)
+// // Returns: response_code, message, data { job_id, status, created_at, document, dashboard, summary }
+// export const getWordAccessibilityDashboard = async (jobId) => {
+//   const response = await fetch(`${BASE_URL}/word-accessibility/dashboard/word/${jobId}`, {
+//     method: "GET",
+//     headers: { "Accept": "application/json" },
 //   });
 //   return response;
 // };
@@ -1130,6 +1139,7 @@
 //   });
 //   return response.json();
 // };
+
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -2268,6 +2278,27 @@ export const upsertTemplateFeatures = async (payload) => {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
+  });
+  return response.json();
+};
+
+// ── Editor+: Copy Edit ──────────────────────────────────────────
+
+// POST /api/v1/editor/copyedit  (Upload For Copyedit)
+// Body: multipart/form-data — project_code (required, max 100), template_code (required, max 100),
+//       copy_editor (optional), file (required, manuscript .docx)
+// Stores the file, creates a ce_documents row with status 'In Progress' and returns the 8-digit job id.
+// Returns: response_code 201, message, data { job_id, status }, errors
+export const uploadCopyEdit = async (projectCode, templateCode, file) => {
+  const formData = new FormData();
+  formData.append("project_code", String(projectCode));
+  formData.append("template_code", String(templateCode));
+  formData.append("file", file, file.name);
+
+  const response = await fetch(`${BASE_URL}/editor/copyedit`, {
+    method: "POST",
+    body: formData
+    // Do NOT set Content-Type — browser sets it with boundary automatically
   });
   return response.json();
 };

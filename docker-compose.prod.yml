@@ -24,10 +24,14 @@ services:
       LOG_LEVEL: INFO
       VERAPDF_COMMAND: /usr/local/bin/verapdf
       BOOK_FORGE_STORAGE_ROOT: /app/book_forge
+      COPYEDIT_STORAGE_DIR: /app/copyedit
+      COPYEDIT_STORAGE_DIR_IN: /app/copyedit/IN
+      COPYEDIT_STORAGE_DIR_OUT: /app/copyedit/OUT
     volumes:
       - orion_book_forge_data:/app/book_forge
       - orion_uploads_data:/app/uploads
       - orion_logs_data:/app/logs
+      - orion_copyedit_data:/app/copyedit
 
   db:
     image: gopalorion/orion_db_mysql:v1.0.0
@@ -51,3 +55,4 @@ volumes:
   orion_book_forge_data:
   orion_uploads_data:
   orion_logs_data:
+  orion_copyedit_data:
